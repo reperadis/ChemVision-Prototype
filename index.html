@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChemVision Workspace</title>
+    <style>
+        /* --- ПЕРЕМЕННЫЕ ДЛЯ СВЕТЛОЙ ТЕМЫ --- */
+        :root {
+            --bg-app: #f8fafc;          
+            --bg-sidebar: #ffffff;      
+            --bg-card: #ffffff;         
+            --bg-input: #f1f5f9;        
+            
+            --primary: #FF6C37;         
+            --primary-hover: #e55c2b;
+            --success: #10b981;         
+            
+            --text-main: #0f172a;       
+            --text-muted: #64748b;      
+            --border-color: #e2e8f0;
+
+            /* Типы */
+            --type-metal: #3b82f6;
+            --type-organic: #22c55e;
+            --type-danger: #ef4444;
+            --type-polymer: #a855f7;
+            
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+
+        /* --- ПЕРЕМЕННЫЕ ДЛЯ ТЕМНОЙ ТЕМЫ --- */
+        body.dark-theme {
+            --bg-app: #0f172a;          
+            --bg-sidebar: #1e293b;      
+            --bg-card: #1e293b;         
+            --bg-input: #334155;        
+            
+            --text-main: #f8fafc;       
+            --text-muted: #94a3b8;      
+            --border-color: #334155;
+            
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.4);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body { display: flex; height: 100vh; background-color: var(--bg-app); color: var(--text-main); overflow: hidden; transition: background-color 0.3s, color 0.3s; }
+
+        /* --- САЙДБАР --- */
+        .sidebar {
+            width: 360px; background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto;
+            transition: background-color 0.3s;
+        }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .sidebar-header h2 { font-size: 1.3rem; color: var(--text-main); font-weight: 700; letter-spacing: 0.5px; }
+        .sidebar-header h2 span { color: var(--primary); }
+
+        .theme-toggle { 
+            background: var(--bg-input); border: 1px solid var(--border-color); 
+            color: var(--text-muted); padding: 8px; border-radius: 8px; 
+            display: flex; align-items: center; justify-content: center; 
+            cursor: pointer; width: 38px; height: 38px; transition: 0.2s; 
+        }
+        .theme-toggle:hover { background: var(--border-color); color: var(--text-main); }
+        .theme-toggle svg { width: 20px; height: 20px; fill: currentColor; }
+
+        .sidebar-section { padding: 20px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section h3 { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 15px; letter-spacing: 1px; }
+
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; }
+        
+        input, select, textarea {
+            width: 100%; padding: 10px 12px; background-color: var(--bg-input);
+            border: 1px solid var(--border-color); color: var(--text-main);
+            border-radius: 6px; font-size: 0.9rem; outline: none; transition: border 0.2s;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+
+        /* Кнопки */
+        button { cursor: pointer; font-weight: 600; border-radius: 6px; transition: all 0.2s; border: none; }
+        .btn-primary { width: 100%; padding: 12px; background-color: var(--primary); color: white; font-size: 0.95rem; margin-top: 5px; }
+        .btn-primary:hover { background-color: var(--primary-hover); }
+        .btn-success { width: 100%; padding: 10px; background-color: var(--success); color: white; margin-top: 5px; }
+        
+        /* Переключатель БД */
+        .db-toggle { display: flex; gap: 10px; margin-bottom: 10px; }
+        .db-toggle label {
+            flex: 1; padding: 8px; text-align: center; background: var(--bg-input);
+            border: 2px solid var(--border-color); border-radius: 6px; cursor: pointer; font-size: 0.8rem;
+            color: var(--text-muted); transition: 0.2s;
+        }
+        .db-toggle input[type="radio"] { display: none; }
+        .db-toggle input:checked + label { border-color: var(--primary); color: var(--text-main); background: rgba(255, 108, 55, 0.1); }
+
+        /* Выбор типа */
+        .type-selector { display: flex; gap: 8px; margin-top: 5px; }
+        .type-btn {
+            flex: 1; padding: 8px 0; border: 2px solid var(--border-color);
+            background: var(--bg-input); border-radius: 6px; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; gap: 6px; transition: all 0.2s;
+        }
+        .type-btn.active { border-color: var(--primary); background: rgba(255, 108, 55, 0.1); }
+        .type-btn .circle { width: 14px; height: 14px; border-radius: 50%; display: block; }
+        .c-metal { background: var(--type-metal); box-shadow: 0 0 8px var(--type-metal); }
+        .c-organic { background: var(--type-organic); box-shadow: 0 0 8px var(--type-organic); }
+        .c-danger { background: var(--type-danger); box-shadow: 0 0 8px var(--type-danger); }
+        .c-polymer { background: var(--type-polymer); box-shadow: 0 0 8px var(--type-polymer); }
+        .type-btn span { font-size: 0.7rem; color: var(--text-muted); }
+
+        .save-info { font-size: 0.8rem; color: var(--primary); margin-bottom: 10px; font-style: italic; padding: 8px; border-radius: 4px; border-left: 3px solid var(--primary); background: rgba(255,108,55,0.05);}
+
+        /* --- РАБОЧАЯ ОБЛАСТЬ --- */
+        .main-workspace { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .top-bar { padding: 20px 25px; background-color: var(--bg-sidebar); border-bottom: 1px solid var(--border-color); transition: background-color 0.3s; }
+        .top-bar h1 { font-size: 1.2rem; color: var(--text-main); margin-bottom: 15px; font-weight: 500; display: flex; align-items: center; gap: 10px;}
+        .top-bar h1 span { color: var(--primary); font-weight: 700; }
+
+        .search-container {
+            display: flex; gap: 10px; background-color: var(--bg-app);
+            border: 2px solid var(--border-color); border-radius: 8px; padding: 4px; transition: 0.3s;
+            margin-bottom: 12px;
+        }
+        .search-container.danger { border-color: var(--type-danger); box-shadow: 0 0 12px rgba(239, 68, 68, 0.2); }
+        .search-container.organic { border-color: var(--type-organic); box-shadow: 0 0 12px rgba(34, 197, 94, 0.2); }
+        .search-container.metal { border-color: var(--type-metal); box-shadow: 0 0 12px rgba(59, 130, 246, 0.2); }
+
+        .search-container input { flex: 1; background: transparent; border: none; padding: 12px 15px; font-size: 1rem; color: var(--text-main); }
+        .search-btn { background-color: var(--primary); color: white; padding: 0 30px; border-radius: 6px; font-size: 1rem; }
+        .search-btn:hover { background-color: var(--primary-hover); }
+
+        /* Чипы */
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+        .chip {
+            background: var(--bg-input); border: 1px solid var(--border-color);
+            color: var(--text-muted); padding: 6px 14px; border-radius: 20px;
+            font-size: 0.8rem; cursor: pointer; transition: all 0.2s;
+        }
+        .chip:hover { border-color: var(--primary); color: var(--text-main); }
+
+        /* История */
+        .history-bar { display: flex; gap: 8px; margin-top: 5px; flex-wrap: wrap; align-items: center; }
+        .history-label { font-size: 0.8rem; color: var(--text-muted); margin-right: 5px; }
+        .history-chip {
+            background: transparent; border: 1px dashed var(--text-muted);
+            color: var(--text-muted); padding: 4px 10px; border-radius: 12px; font-size: 0.75rem; cursor: pointer;
+        }
+        .history-chip:hover { color: var(--text-main); border-color: var(--text-main); }
+
+        /* Плашка результатов */
+        .results-info {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 25px; background: rgba(255, 108, 55, 0.05);
+            border-bottom: 1px solid var(--border-color); color: var(--primary); font-weight: 500; font-size: 0.95rem;
+        }
+        
+        /* Фильтры (3 кнопки) */
+        .filter-toggle { display: flex; gap: 10px; flex-wrap: wrap;}
+        .filter-btn { 
+            background: var(--bg-card); border: 1px solid var(--border-color); 
+            color: var(--text-muted); padding: 6px 12px; border-radius: 4px; 
+            font-size: 0.8rem; font-weight: 600;
+        }
+        .filter-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* Карточки */
+        .results-area { flex: 1; padding: 25px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        .card {
+            background-color: var(--bg-card); border-radius: 8px; padding: 20px;
+            border: 1px solid var(--border-color); border-left: 5px solid var(--border-color); 
+            position: relative; box-shadow: var(--shadow-sm); transition: box-shadow 0.2s;
+        }
+        .card:hover { box-shadow: var(--shadow-md); }
+        .card.metal { border-left-color: var(--type-metal); }
+        .card.organic { border-left-color: var(--type-organic); }
+        .card.danger { border-left-color: var(--type-danger); }
+        .card.polymer { border-left-color: var(--type-polymer); }
+
+        /* Шапка карточки */
+        .card-header { display: flex; justify-content: space-between; align-items: stretch; margin-bottom: 15px; gap: 20px;}
+        
+        .card-title-wrapper { flex: 1; display: flex; flex-direction: column; justify-content: center;}
+        .card-title { font-size: 1.25rem; color: var(--text-main); font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;}
+        .card-title .circle { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;}
+        .card-analogs { font-size: 0.85rem; color: var(--text-muted); margin-top: 6px; margin-left: 24px; }
+
+        /* Пометка "Мой материал" */
+        .my-badge {
+            background: rgba(16, 185, 129, 0.15); color: var(--success);
+            font-size: 0.7rem; padding: 2px 8px; border-radius: 10px;
+            font-weight: 700; border: 1px solid var(--success); margin-left: 10px;
+        }
+
+        /* Кнопка избранного */
+        .card-actions { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .fav-btn {
+            background: transparent; border: 2px solid var(--border-color); color: var(--text-muted);
+            padding: 14px 24px; border-radius: 8px; font-size: 0.95rem; 
+            display: flex; align-items: center; gap: 10px;
+            transition: all 0.2s; font-weight: 600; white-space: nowrap;
+        }
+        .fav-btn:hover { border-color: var(--primary); color: var(--primary); background: rgba(255, 108, 55, 0.05); }
+        .fav-btn.is-saved { background: var(--primary); border-color: var(--primary); color: white; }
+        .fav-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+        .reason-list { list-style: none; margin-top: 15px; }
+        .reason-list li { font-size: 0.95rem; color: var(--text-main); opacity: 0.8; margin-bottom: 8px; display: flex; gap: 8px; }
+        .reason-list li::before { content: '○'; color: var(--text-muted); }
+        .card-footer { margin-top: 15px; padding-top: 12px; border-top: 1px dashed var(--border-color); font-size: 0.85rem; color: var(--text-muted); display: flex; justify-content: space-between;}
+
+        @media (max-width: 768px) {
+            body { flex-direction: column; overflow-y: auto; height: auto; }
+            .sidebar { width: 100%; }
+            .search-container { flex-direction: column; padding: 10px; }
+            .results-info { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .card-header { flex-direction: column; align-items: stretch; gap: 10px; }
+            .card-actions { margin-top: 10px; }
+            .fav-btn { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- БОКОВАЯ ПАНЕЛЬ -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>🛠 <span>ChemVision</span></h2>
+            <button class="theme-toggle" onclick="toggleTheme()" title="Переключить тему" id="themeBtn">
+                <svg id="iconMoon" viewBox="0 0 24 24" style="display:none;"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+                <svg id="iconSun" viewBox="0 0 24 24" style="display:none;"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 0 0 0-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/></svg>
+            </button>
+        </div>
+
+        <div class="sidebar-section">
+            <h3>Настройки базы</h3>
+            <div class="input-group">
+                <label>Организация</label>
+                <input type="text" id="orgNameInput" placeholder="Название организации">
+            </div>
+            <div class="input-group">
+                <label>Проект</label>
+                <input type="text" id="projNameInput" placeholder="Название проекта (опционально)">
+            </div>
+            <div class="input-group">
+                <label>Тип доступа</label>
+                <div class="db-toggle">
+                    <input type="radio" name="dbType" id="dbGlobal" value="global" onchange="updateAppTitle()">
+                    <label for="dbGlobal">🌍 Общая</label>
+                    
+                    <input type="radio" name="dbType" id="dbLocal" value="local" onchange="updateAppTitle()">
+                    <label for="dbLocal">🏢 Своя</label>
+                </div>
+            </div>
+            <button class="btn-success" onclick="saveOrgSettings()">Применить</button>
+        </div>
+
+        <div class="sidebar-section">
+            <h3>➕ Добавить материал</h3>
+            <div class="save-info" id="saveTargetInfo">Сохранение в: Общая сессия</div>
+            
+            <div class="input-group">
+                <label>Тип материала</label>
+                <div class="type-selector" id="typeSelector">
+                    <div class="type-btn active" data-type="metal" onclick="selectType(this)"><span class="circle c-metal"></span><span>Металл</span></div>
+                    <div class="type-btn" data-type="organic" onclick="selectType(this)"><span class="circle c-organic"></span><span>Органика</span></div>
+                    <div class="type-btn" data-type="danger" onclick="selectType(this)"><span class="circle c-danger"></span><span>Опасное</span></div>
+                    <div class="type-btn" data-type="polymer" onclick="selectType(this)"><span class="circle c-polymer"></span><span>Полимер</span></div>
+                </div>
+            </div>
+            <div class="input-group"><label>Название</label><input type="text" id="addName" placeholder="Марка"></div>
+            <div class="input-group"><label>Аналоги</label><input type="text" id="addAnalog" placeholder="Аналог"></div>
+            <div class="input-group"><label>Match (%)</label><input type="number" id="addMatch" value="85" min="0" max="100"></div>
+            <div class="input-group"><label>Аргументы (через запятую)</label><textarea id="addReasons" rows="2"></textarea></div>
+            <div class="input-group"><label>Источник</label><input type="text" id="addSource" placeholder="ГОСТ"></div>
+            <button class="btn-primary" onclick="addMaterial()">Сохранить материал</button>
+        </div>
+    </div>
+
+    <!-- РАБОЧАЯ ОБЛАСТЬ -->
+    <div class="main-workspace">
+        
+        <div class="top-bar">
+            <h1 id="appTitle">🛠 ChemVision</h1>
+            
+            <div class="search-container" id="searchWrapper">
+                <input type="text" id="searchInput" placeholder="Опишите условия или назовите марку..." onkeypress="handleEnter(event)">
+                <button class="search-btn" onclick="performSearch()">Подобрать</button>
+            </div>
+            
+            <div class="chips">
+                <div class="chip" onclick="setQuery('Полимер для медицины')">Полимер для медицины</div>
+                <div class="chip" onclick="setQuery('Серная кислота')">Серная кислота</div>
+                <div class="chip" onclick="setQuery('Титан для авиации')">Титан для авиации</div>
+                <div class="chip" onclick="setQuery('Ацетон')">Ацетон</div>
+            </div>
+
+            <div class="history-bar" id="historyBar" style="display: none;">
+                <span class="history-label">🕒 История:</span>
+            </div>
+        </div>
+
+        <!-- Плашка результатов (с 3 фильтрами) -->
+        <div class="results-info" id="resultsInfo">
+            <div id="resultsText">Показаны все материалы</div>
+            <div class="filter-toggle" id="filterToggle">
+                <button class="filter-btn active" onclick="setFilter('all')">Все</button>
+                <button class="filter-btn" onclick="setFilter('saved')">⭐ Избранное</button>
+                <button class="filter-btn" onclick="setFilter('custom')">➕ Мои материалы</button>
+            </div>
+        </div>
+
+        <div class="results-area" id="resultsArea"></div>
+    </div>
+
+    <script>
+        // --- ТЕМА ---
+        function updateThemeIcons(isDark) {
+            document.getElementById('iconMoon').style.display = isDark ? 'block' : 'none';
+            document.getElementById('iconSun').style.display = isDark ? 'none' : 'block';
+        }
+        function toggleTheme() {
+            const body = document.body;
+            body.classList.toggle('dark-theme');
+            const isDark = body.classList.contains('dark-theme');
+            localStorage.setItem('cv_theme', isDark ? 'dark' : 'light');
+            updateThemeIcons(isDark);
+        }
+        if (localStorage.getItem('cv_theme') === 'dark') {
+            document.body.classList.add('dark-theme');
+            updateThemeIcons(true);
+        } else {
+            updateThemeIcons(false); 
+        }
+
+        // --- БАЗА ДАННЫХ ---
+        const globalDB = [
+            { id: 1, name: "Титан ВТ1-0", analogs: "Ti Grade 2", type: "metal", match: 98, reasons: ["Высокая коррозионная стойкость", "Легкий вес"], source: "ГОСТ 19807-91", tags: ["титан", "авиация", "медицина"] },
+            { id: 2, name: "Серная кислота", analogs: "H2SO4", type: "danger", match: 99, reasons: ["Агрессивная среда", "Требует спец. тары"], source: "ГОСТ 2184-2013", tags: ["кислота", "опасное"] },
+            { id: 3, name: "PEEK", analogs: "Полиэфирэфиркетон", type: "polymer", match: 95, reasons: ["До 250 °C", "Инертен к химикатам"], source: "ISO 10993", tags: ["полимер", "медицина"] },
+            { id: 4, name: "Ацетон", analogs: "C3H6O", type: "organic", match: 92, reasons: ["Растворитель", "Летуч"], source: "ГОСТ 2768-84", tags: ["ацетон", "органика"] }
+        ];
+
+        let dbType = 'global'; 
+        
+        let localSavedMaterials = JSON.parse(localStorage.getItem('cv_local_saved')) || [];
+        let localFavorites = JSON.parse(localStorage.getItem('cv_local_favs')) || [];
+        let localHistory = JSON.parse(localStorage.getItem('cv_local_history')) || [];
+        
+        let sessionAddedMaterials = []; 
+        let sessionFavorites = [];
+        let sessionHistory = [];
+
+        let currentDB = [];
+        let activeFavorites = [];
+        let activeHistory = [];
+        let activeFilter = 'all'; 
+
+        let settings = JSON.parse(localStorage.getItem('cv_settings')) || { org: "", project: "", type: "global" };
+
+        // --- ИНИЦИАЛИЗАЦИЯ ---
+        document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById('orgNameInput').value = settings.org;
+            document.getElementById('projNameInput').value = settings.project;
+            
+            if (settings.type === 'local') {
+                document.getElementById('dbLocal').checked = true;
+                dbType = 'local';
+            } else {
+                document.getElementById('dbGlobal').checked = true;
+                dbType = 'global';
+            }
+
+            applyDatabaseMode();
+        });
+
+        // --- РЕЖИМЫ ---
+        function applyDatabaseMode() {
+            const isLocal = settings.type === 'local';
+            dbType = isLocal ? 'local' : 'global';
+
+            const saveTargetInfo = document.getElementById('saveTargetInfo');
+            if (isLocal) {
+                saveTargetInfo.innerText = `Сохранение в: ${settings.project || settings.org || 'Мой проект'}`;
+                saveTargetInfo.style.color = 'var(--success)';
+                saveTargetInfo.style.borderColor = 'var(--success)';
+                saveTargetInfo.style.background = 'rgba(16, 185, 129, 0.1)';
+            } else {
+                saveTargetInfo.innerText = `Сохранение в: Временная сессия (сбросится)`;
+                saveTargetInfo.style.color = 'var(--primary)';
+                saveTargetInfo.style.borderColor = 'var(--primary)';
+                saveTargetInfo.style.background = 'rgba(255, 108, 55, 0.1)';
+            }
+
+            if (isLocal) {
+                currentDB = [...globalDB, ...localSavedMaterials];
+                activeFavorites = [...localFavorites];
+                activeHistory = [...localHistory];
+                document.getElementById('historyBar').style.display = 'flex';
+            } else {
+                currentDB = [...globalDB, ...sessionAddedMaterials];
+                activeFavorites = [...sessionFavorites];
+                activeHistory = [...sessionHistory];
+                document.getElementById('historyBar').style.display = 'none';
+            }
+
+            updateAppTitle();
+            renderHistory();
+            
+            // Сбрасываем поиск и показываем всю базу
+            document.getElementById('searchInput').value = '';
+            activeFilter = 'all';
+            updateFilterButtons();
+            document.getElementById('resultsText').innerText = "Показаны все материалы";
+            renderCards(currentDB);
+        }
+
+        function saveOrgSettings() {
+            settings.org = document.getElementById('orgNameInput').value.trim();
+            settings.project = document.getElementById('projNameInput').value.trim();
+            settings.type = document.getElementById('dbLocal').checked ? 'local' : 'global';
+            
+            localStorage.setItem('cv_settings', JSON.stringify(settings));
+            sessionAddedMaterials = [];
+            sessionFavorites = [];
+            sessionHistory = [];
+            
+            applyDatabaseMode();
+        }
+
+        function updateAppTitle() {
+            const isLocal = document.getElementById('dbLocal').checked;
+            const org = document.getElementById('orgNameInput').value.trim();
+            const proj = document.getElementById('projNameInput').value.trim();
+            const titleEl = document.getElementById('appTitle');
+            
+            if (isLocal && org) {
+                let titleStr = `🛠 ChemVision <span>| ${org}</span>`;
+                if (proj) titleStr += ` <span style="color: var(--text-muted); font-size: 0.8em;">/ ${proj}</span>`;
+                titleEl.innerHTML = titleStr;
+            } else {
+                titleEl.innerHTML = `🛠 ChemVision <span style="font-size:0.6em; color:var(--text-muted); margin-left:10px;">(Общая сессия)</span>`;
+            }
+        }
+
+        // --- ДОБАВЛЕНИЕ ---
+        function selectType(el) {
+            document.querySelectorAll('.type-btn').forEach(btn => btn.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function addMaterial() {
+            const name = document.getElementById('addName').value.trim();
+            const analog = document.getElementById('addAnalog').value.trim();
+            const match = parseInt(document.getElementById('addMatch').value) || 50;
+            const reasonsStr = document.getElementById('addReasons').value;
+            const source = document.getElementById('addSource').value.trim();
+            
+            const activeBtn = document.querySelector('.type-btn.active');
+            const type = activeBtn ? activeBtn.getAttribute('data-type') : 'metal';
+
+            if (!name) { alert("Введите название материала!"); return; }
+
+            const newMaterial = {
+                id: Date.now(), 
+                name: name,
+                analogs: analog || "Нет данных",
+                type: type,
+                match: match,
+                reasons: reasonsStr ? reasonsStr.split(',').map(s => s.trim()) : ["Добавлено пользователем"],
+                source: source || "Локальная база",
+                tags: [name.toLowerCase(), analog.toLowerCase()],
+                isCustom: true // Флаг, что это добавленный материал
+            };
+
+            if (dbType === 'local') {
+                localSavedMaterials.push(newMaterial);
+                localStorage.setItem('cv_local_saved', JSON.stringify(localSavedMaterials));
+                alert(`Материал "${name}" сохранен в ваш проект!`);
+            } else {
+                sessionAddedMaterials.push(newMaterial);
+                alert(`Материал "${name}" добавлен на время сессии.`);
+            }
+            
+            // Очистка формы
+            document.getElementById('addName').value = '';
+            document.getElementById('addAnalog').value = '';
+            document.getElementById('addReasons').value = '';
+            document.getElementById('addSource').value = '';
+            
+            // Обновляем базу (сбрасываем поиск, показываем всё)
+            applyDatabaseMode();
+        }
+
+        // --- ИЗБРАННОЕ ---
+        function toggleFavorite(id, btnElement) {
+            const index = activeFavorites.indexOf(id);
+            
+            if (index > -1) {
+                activeFavorites.splice(index, 1);
+            } else {
+                activeFavorites.push(id);
+            }
+
+            if (dbType === 'local') {
+                localFavorites = [...activeFavorites];
+                localStorage.setItem('cv_local_favs', JSON.stringify(localFavorites));
+            } else {
+                sessionFavorites = [...activeFavorites];
+            }
+
+            // Меняем визуал кнопки
+            const isSaved = activeFavorites.includes(id);
+            if (isSaved) {
+                btnElement.classList.add('is-saved');
+                btnElement.innerHTML = `<svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg> В избранном`;
+            } else {
+                btnElement.classList.remove('is-saved');
+                btnElement.innerHTML = `<svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z"/></svg> В избранное`;
+            }
+        }
+
+        // --- ИСТОРИЯ ---
+        function addToHistory(query) {
+            if (dbType !== 'local' || !query) return;
+            
+            activeHistory = activeHistory.filter(h => h !== query);
+            activeHistory.unshift(query);
+            if (activeHistory.length > 5) activeHistory.pop();
+            
+            localHistory = [...activeHistory];
+            localStorage.setItem('cv_local_history', JSON.stringify(localHistory));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('historyBar');
+            container.innerHTML = '<span class="history-label">🕒 История:</span>';
+            
+            if (activeHistory.length === 0) {
+                container.innerHTML += '<span style="font-size:0.8rem; color:var(--text-muted)">Нет запросов</span>';
+                return;
+            }
+
+            activeHistory.forEach(q => {
+                const chip = document.createElement('div');
+                chip.className = 'history-chip';
+                chip.innerText = q;
+                chip.onclick = () => setQuery(q);
+                container.appendChild(chip);
+            });
+        }
+
+        // --- ПОИСК ---
+        function handleEnter(e) {
+            if (e.key === 'Enter') performSearch();
+        }
+
+        function setQuery(text) {
+            document.getElementById('searchInput').value = text;
+            performSearch();
+        }
+
+        function performSearch() {
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            if (!query) {
+                // Если пусто - показываем всё
+                activeFilter = 'all';
+                updateFilterButtons();
+                renderCards(currentDB);
+                document.getElementById('resultsText').innerText = "Показаны все материалы";
+                return;
+            }
+
+            addToHistory(query);
+
+            const wrapper = document.getElementById('searchWrapper');
+            wrapper.className = 'search-container'; 
+            if (query.includes('кислот') || query.includes('опасн')) wrapper.classList.add('danger');
+            else if (query.includes('спирт') || query.includes('органик') || query.includes('ацетон')) wrapper.classList.add('organic');
+            else if (query.includes('титан') || query.includes('алюмин') || query.includes('металл')) wrapper.classList.add('metal');
+
+            const words = query.split(/\s+/).filter(w => w.length > 1);
+            let results = currentDB.filter(item => {
+                const searchString = (item.name + " " + item.analogs + " " + item.tags.join(" ")).toLowerCase();
+                return words.some(word => searchString.includes(word));
+            });
+
+            if (results.length === 0) results = currentDB; // Показываем всё, если пусто
+            results.sort((a, b) => b.match - a.match);
+            
+            document.getElementById('resultsText').innerHTML = `Найдено <b>${results.length}</b> по запросу: "<b>${query}</b>"`;
+
+            activeFilter = 'all';
+            updateFilterButtons();
+            renderCards(results);
+        }
+
+        // --- ФИЛЬТР (Все / Избранное / Мои) ---
+        function setFilter(type) {
+            activeFilter = type;
+            updateFilterButtons();
+            
+            if (type === 'saved') {
+                const favs = currentDB.filter(m => activeFavorites.includes(m.id));
+                document.getElementById('resultsText').innerHTML = `Показано избранных материалов: <b>${favs.length}</b>`;
+                renderCards(favs);
+            } 
+            else if (type === 'custom') {
+                // Фильтруем только те, у которых флаг isCustom = true
+                const custom = currentDB.filter(m => m.isCustom);
+                document.getElementById('resultsText').innerHTML = `Добавлено вами материалов: <b>${custom.length}</b>`;
+                renderCards(custom);
+            } 
+            else {
+                // Если нажали "Все" 
+                const query = document.getElementById('searchInput').value.trim().toLowerCase();
+                if(query) {
+                    performSearch();
+                } else {
+                    document.getElementById('resultsText').innerText = "Показаны все материалы";
+                    renderCards(currentDB);
+                }
+            }
+        }
+
+        function updateFilterButtons() {
+            const btns = document.querySelectorAll('.filter-btn');
+            btns.forEach(btn => btn.classList.remove('active'));
+            
+            if (activeFilter === 'all') btns[0].classList.add('active');
+            else if (activeFilter === 'saved') btns[1].classList.add('active');
+            else if (activeFilter === 'custom') btns[2].classList.add('active');
+        }
+
+        // --- ОТРИСОВКА ---
+        function renderCards(dataArray) {
+            const container = document.getElementById('resultsArea');
+            container.innerHTML = '';
+
+            if (dataArray.length === 0) {
+                container.innerHTML = '<div style="color:var(--text-muted); text-align:center; margin-top:50px;">Ничего не найдено</div>';
+                return;
+            }
+
+            dataArray.forEach(item => {
+                let cardClass = '', circleClass = '';
+                if (item.type === 'organic') { cardClass = 'organic'; circleClass = 'c-organic'; }
+                else if (item.type === 'danger') { cardClass = 'danger'; circleClass = 'c-danger'; }
+                else if (item.type === 'metal') { cardClass = 'metal'; circleClass = 'c-metal'; }
+                else if (item.type === 'polymer') { cardClass = 'polymer'; circleClass = 'c-polymer'; }
+
+                const isFav = activeFavorites.includes(item.id);
+                
+                const favBtnClass = isFav ? 'fav-btn is-saved' : 'fav-btn';
+                const favBtnHTML = isFav 
+                    ? `<svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg> В избранном`
+                    : `<svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z"/></svg> В избранное`;
+
+                const reasonsHTML = item.reasons.map(r => `<li>${r}</li>`).join('');
+                
+                // Бейдж для добавленных материалов
+                const customBadge = item.isCustom ? '<span class="my-badge">Мой материал</span>' : '';
+
+                const cardHTML = `
+                    <div class="card ${cardClass}">
+                        <div class="card-header">
+                            <div class="card-title-wrapper">
+                                <div class="card-title">
+                                    <span class="circle ${circleClass}"></span>
+                                    ${item.name} ${customBadge}
+                                </div>
+                                <div class="card-analogs">${item.analogs}</div>
+                            </div>
+                            
+                            <div class="card-actions">
+                                <button class="${favBtnClass}" onclick="toggleFavorite(${item.id}, this)">
+                                    ${favBtnHTML}
+                                </button>
+                            </div>
+                        </div>
+                        <ul class="reason-list">
+                            ${reasonsHTML}
+                        </ul>
+                        <div class="card-footer">
+                            <span>Источник: ${item.source}</span>
+                            <span style="color:var(--text-muted); font-size:0.75rem;">Совпадение: ${item.match}%</span>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHTML;
+            });
+        }
+    </script>
+</body>
+</html>
