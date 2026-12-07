@@ -275,6 +275,7 @@
             <div class="input-group"><label>Аналоги</label><input type="text" id="addAnalog" placeholder="Аналог"></div>
             <div class="input-group"><label>Match (%)</label><input type="number" id="addMatch" value="85" min="0" max="100"></div>
             <div class="input-group"><label>Аргументы (через запятую)</label><textarea id="addReasons" rows="2"></textarea></div>
+            <div class="input-group"><label>Растворяет (через запятую)</label><input type="text" id="addDissolves" placeholder="эмаль, жиры, смолы"></div>
             <div class="input-group"><label>Источник</label><input type="text" id="addSource" placeholder="ГОСТ"></div>
             <button class="btn-primary" onclick="addMaterial()">Сохранить материал</button>
         </div>
@@ -341,7 +342,16 @@
             { id: 1, name: "Титан ВТ1-0", analogs: "Ti Grade 2", type: "metal", match: 98, reasons: ["Высокая коррозионная стойкость", "Легкий вес"], source: "ГОСТ 19807-91", tags: ["титан", "авиация", "медицина"] },
             { id: 2, name: "Серная кислота", analogs: "H2SO4", type: "danger", match: 99, reasons: ["Агрессивная среда", "Требует спец. тары"], source: "ГОСТ 2184-2013", tags: ["кислота", "опасное"] },
             { id: 3, name: "PEEK", analogs: "Полиэфирэфиркетон", type: "polymer", match: 95, reasons: ["До 250 °C", "Инертен к химикатам"], source: "ISO 10993", tags: ["полимер", "медицина"] },
-            { id: 4, name: "Ацетон", analogs: "C3H6O", type: "organic", match: 92, reasons: ["Растворитель", "Летуч"], source: "ГОСТ 2768-84", tags: ["ацетон", "органика"] }
+            { id: 4, name: "Ацетон", analogs: "C3H6O", type: "organic", match: 92, reasons: ["Растворитель", "Летуч"], dissolves: ["эмалевые краски", "нитроцеллюлоза", "жиры", "смолы"], source: "ГОСТ 2768-84", tags: ["ацетон", "органика", "эмаль", "краска"] },
+            { id: 5, name: "Нержавеющая сталь 12Х18Н10Т", analogs: "AISI 321 / SS 304", type: "metal", match: 96, reasons: ["Устойчива к кислотам и щелочам", "Жаропрочность до 600 °C", "Пищевая совместимость"], source: "ГОСТ 5632-2014", tags: ["сталь", "нержавейка", "металл", "коррозия"] },
+            { id: 6, name: "Медь М1", analogs: "Cu-ETP", type: "metal", match: 93, reasons: ["Высокая электропроводность", "Высокая теплопроводность"], source: "ГОСТ 859-2014", tags: ["медь", "металл", "электрика"] },
+            { id: 7, name: "Полипропилен PP", analogs: "Гомополимер PP-H", type: "polymer", match: 90, reasons: ["Стойкость к кислотам и щелочам", "Рабочая температура до 100 °C"], source: "ГОСТ 26996-86", tags: ["полипропилен", "полимер", "пластик"] },
+            { id: 8, name: "Поливинилхлорид (ПВХ)", analogs: "PVC", type: "polymer", match: 88, reasons: ["Химическая стойкость", "Диэлектрик"], dissolveKeys: ["пвх"], source: "ГОСТ 14332-78", tags: ["пвх", "полимер", "пластик"] },
+            { id: 9, name: "Уксусная кислота", analogs: "CH3COOH", type: "danger", match: 91, reasons: ["Едкая среда", "Требует спец. одежды"], source: "ГОСТ 1988-2018", tags: ["кислота", "опасное", "уксус"] },
+            { id: 10, name: "Изопропиловый спирт", analogs: "IPA / C3H8O", type: "organic", match: 89, reasons: ["Растворитель", "Летуч"], dissolves: ["жиры", "смолы"], source: "ГОСТ 9805-84", tags: ["спирт", "органика", "растворитель"] },
+            { id: 11, name: "Поликарбонат", analogs: "PC", type: "polymer", match: 87, reasons: ["Ударопрочность", "Прозрачность"], source: "ГОСТ 26525-85", tags: ["поликарбонат", "полимер", "пластик"] },
+            { id: 12, name: "Дихлорметан", analogs: "CH2Cl2", type: "danger", match: 90, reasons: ["Сильный растворитель", "Летуч"], dissolves: ["эмалевые краски", "ПВХ", "жиры"], source: "ГОСТ 2080-76", tags: ["дихлорметан", "растворитель", "опасное"] },
+            { id: 13, name: "Эмаль ПФ-115", analogs: "Пентафталевая эмаль", type: "polymer", match: 84, reasons: ["Защитное покрытие", "Глянцевая поверхность"], dissolveKeys: ["эмаль", "эмалевые краски"], source: "ГОСТ 6465-76", tags: ["эмаль", "краска", "покрытие"] }
         ];
 
         let dbType = 'global'; 
@@ -452,11 +462,21 @@
             el.classList.add('active');
         }
 
+        // Разбирает ввод в список. Разделители: запятая, точка с запятой, перевод строки.
+        // Пустые элементы отбрасываются, поэтому лишние запятые не дают пустых пунктов.
+        function parseList(value) {
+            return (value || '')
+                .split(/[,;\n]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+        }
+
         function addMaterial() {
             const name = document.getElementById('addName').value.trim();
             const analog = document.getElementById('addAnalog').value.trim();
             const match = parseInt(document.getElementById('addMatch').value) || 50;
-            const reasonsStr = document.getElementById('addReasons').value;
+            const reasons = parseList(document.getElementById('addReasons').value);
+            const dissolves = parseList(document.getElementById('addDissolves').value);
             const source = document.getElementById('addSource').value.trim();
             
             const activeBtn = document.querySelector('.type-btn.active');
@@ -470,9 +490,10 @@
                 analogs: analog || "Нет данных",
                 type: type,
                 match: match,
-                reasons: reasonsStr ? reasonsStr.split(',').map(s => s.trim()) : ["Добавлено пользователем"],
+                reasons: reasons.length ? reasons : ["Добавлено пользователем"],
+                dissolves: dissolves,
                 source: source || "Локальная база",
-                tags: [name.toLowerCase(), analog.toLowerCase()],
+                tags: [name.toLowerCase(), analog.toLowerCase(), ...dissolves.map(d => d.toLowerCase())].filter(Boolean),
                 isCustom: true // Флаг, что это добавленный материал
             };
 
@@ -489,6 +510,7 @@
             document.getElementById('addName').value = '';
             document.getElementById('addAnalog').value = '';
             document.getElementById('addReasons').value = '';
+            document.getElementById('addDissolves').value = '';
             document.getElementById('addSource').value = '';
             
             // Обновляем базу (сбрасываем поиск, показываем всё)
@@ -585,7 +607,7 @@
 
             const words = query.split(/\s+/).filter(w => w.length > 1);
             let results = currentDB.filter(item => {
-                const searchString = (item.name + " " + item.analogs + " " + item.tags.join(" ")).toLowerCase();
+                const searchString = (item.name + " " + item.analogs + " " + item.tags.join(" ") + " " + (item.dissolves || []).join(" ")).toLowerCase();
                 return words.some(word => searchString.includes(word));
             });
 
@@ -637,6 +659,28 @@
         }
 
         // --- ОТРИСОВКА ---
+        // Свойства карточки = свободные аргументы + структурированные связи.
+        // Новое растворяемое вещество добавляется одной строкой в dissolves нужного
+        // растворителя, а не дублируется в тексте аргументов.
+        function getSolventsFor(item) {
+            const keys = [item.name.toLowerCase(), ...(item.dissolveKeys || []).map(k => k.toLowerCase())];
+            return currentDB.filter(m =>
+                (m.dissolves || []).some(d => keys.includes(d.toLowerCase()))
+            );
+        }
+
+        function getReasons(item) {
+            const reasons = [...(item.reasons || [])];
+            if (item.dissolves && item.dissolves.length) {
+                reasons.push("Растворяет: " + item.dissolves.join(", "));
+            }
+            const solvents = getSolventsFor(item);
+            if (solvents.length) {
+                reasons.push("Растворяется в: " + solvents.map(s => s.name).join(", "));
+            }
+            return reasons;
+        }
+
         function renderCards(dataArray) {
             const container = document.getElementById('resultsArea');
             container.innerHTML = '';
@@ -660,7 +704,7 @@
                     ? `<svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg> В избранном`
                     : `<svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15l-5-2.18L7 18V5h10v13z"/></svg> В избранное`;
 
-                const reasonsHTML = item.reasons.map(r => `<li>${r}</li>`).join('');
+                const reasonsHTML = getReasons(item).map(r => `<li>${r}</li>`).join('');
                 
                 // Бейдж для добавленных материалов
                 const customBadge = item.isCustom ? '<span class="my-badge">Мой материал</span>' : '';
